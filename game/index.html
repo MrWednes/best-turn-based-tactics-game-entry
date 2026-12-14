@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashen Banner — Hold the Ford</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: radial-gradient(1200px 700px at 50% 30%, #2b2118 0%, #171310 55%, #0d0b09 100%);
+    color: #e8dcc4;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh; overflow: hidden;
+  }
+  #wrap { display: flex; width: 1280px; height: 800px; box-shadow: 0 24px 80px rgba(0,0,0,.65), 0 0 0 1px #3a2d1e; border-radius: 10px; overflow: hidden; }
+  #stage { position: relative; width: 960px; height: 800px; flex: none; background: #1c2416; }
+  canvas { display: block; }
+  #panel {
+    width: 320px; flex: none; height: 800px; padding: 14px 16px 12px;
+    background: linear-gradient(180deg, #2e2417 0%, #241b10 40%, #1d150c 100%);
+    border-left: 2px solid #4a3820;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  #panel h1 { font-family: Georgia, "Times New Roman", serif; font-size: 24px; letter-spacing: 2px; color: #f0c46a; text-shadow: 0 2px 0 #000; line-height: 1.1; }
+  #panel h1 small { display: block; font-size: 10.5px; letter-spacing: 4px; color: #b39b6d; margin-top: 2px; }
+  #objective { font-size: 12.5px; color: #d8c69c; line-height: 1.4; border: 1px solid #4a3820; background: rgba(0,0,0,.25); border-radius: 8px; padding: 8px 10px; }
+  #objective b { color: #f0c46a; }
+  #phaseRow { display: flex; gap: 8px; }
+  .pill { flex: 1; text-align: center; padding: 6px 4px; border-radius: 8px; font-size: 12.5px; font-weight: 700; letter-spacing: 1px; border: 1px solid #4a3820; background: rgba(0,0,0,.3); white-space: nowrap; }
+  #phaseLabel.player { color: #8fd8e8; }
+  #phaseLabel.enemy { color: #f0927a; }
+  #turnLabel { color: #e8dcc4; }
+  .card { border: 1px solid #4a3820; background: rgba(0,0,0,.28); border-radius: 10px; padding: 9px 11px; }
+  .card h2 { font-size: 10.5px; letter-spacing: 3px; color: #b39b6d; margin-bottom: 6px; }
+  #unitHead { display: flex; align-items: center; gap: 10px; }
+  #unitBadge { width: 38px; height: 38px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-size: 18px; font-weight: 700; color: #fff; border: 2px solid rgba(255,255,255,.35); text-shadow: 0 1px 2px #000; }
+  #unitName { font-family: Georgia, serif; font-size: 18px; color: #f5e9cf; }
+  #unitClass { font-size: 11.5px; color: #b39b6d; letter-spacing: 1px; }
+  .hpbar { height: 9px; border-radius: 5px; background: #120d08; border: 1px solid #4a3820; overflow: hidden; margin: 7px 0 3px; }
+  .hpbar > div { height: 100%; background: linear-gradient(90deg, #7ec850, #b7e26b); transition: width .35s ease; }
+  .hpbar.low > div { background: linear-gradient(90deg, #d84a35, #f08a4a); }
+  #hpText { font-size: 11.5px; color: #d8c69c; }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 7px; }
+  .stat { background: rgba(255,255,255,.04); border: 1px solid rgba(240,196,106,.18); border-radius: 6px; padding: 4px 1px; text-align: center; }
+  .stat b { display: block; font-size: 14.5px; color: #f5e9cf; }
+  .stat span { font-size: 8.5px; letter-spacing: .5px; color: #b39b6d; }
+  #terrainInfo { font-size: 12.5px; line-height: 1.45; color: #d8c69c; }
+  #terrainInfo b { color: #f0c46a; }
+  #message { min-height: 47px; font-size: 13px; line-height: 1.4; color: #f5e9cf; background: rgba(240,196,106,.08); border: 1px solid rgba(240,196,106,.3); border-radius: 8px; padding: 7px 10px; }
+  #actions { display: flex; gap: 7px; }
+  #actions button { flex: 1; }
+  button {
+    font: inherit; cursor: pointer; border-radius: 9px; border: 1px solid #6b5228;
+    background: linear-gradient(180deg, #4a3a20, #362913); color: #f5e9cf;
+    padding: 9px 6px; font-size: 14px; font-weight: 700; letter-spacing: .5px;
+    transition: filter .12s ease, transform .05s ease;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.25); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: .38; cursor: default; }
+  #attackBtn { background: linear-gradient(180deg, #8a3b26, #662a1a); border-color: #a85a3a; }
+  #healBtn { background: linear-gradient(180deg, #2e6b46, #1f4d31); border-color: #4a9a68; }
+  #endTurnBtn { background: linear-gradient(180deg, #b8862e, #8a6420); border-color: #d8a84a; color: #fff7e0; font-size: 15.5px; padding: 11px; }
+  #roster { display: flex; flex-direction: column; gap: 4px; }
+  .rosterRow { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .rosterRow .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 1px solid rgba(255,255,255,.4); }
+  .rosterRow .rname { width: 86px; flex: none; color: #e8dcc4; }
+  .rosterRow .rbar { flex: 1; height: 7px; border-radius: 4px; background: #120d08; border: 1px solid #4a3820; overflow: hidden; }
+  .rosterRow .rbar > div { height: 100%; background: linear-gradient(90deg, #7ec850, #b7e26b); }
+  .rosterRow.dead { opacity: .35; }
+  .rosterRow.acted .rname { color: #8a7a5c; }
+  #controlsHint { margin-top: auto; font-size: 11px; line-height: 1.55; color: #9a8663; border-top: 1px solid #4a3820; padding-top: 8px; }
+  #controlsHint b { color: #d8c69c; }
+  #muteBtn { padding: 5px 9px; font-size: 12px; float: right; margin-left: 8px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage"><canvas id="game" width="960" height="800"></canvas></div>
+  <aside id="panel">
+    <h1>ASHEN BANNER<small>HOLD THE FORD</small></h1>
+    <div id="objective"><b>Objective:</b> defeat every Tideborn crossing the ford. If your squad falls, the banner falls.</div>
+    <div id="phaseRow">
+      <div class="pill" id="phaseLabel">—</div>
+      <div class="pill" id="turnLabel">Turn 1</div>
+    </div>
+    <div class="card" id="unitCard">
+      <h2>UNIT</h2>
+      <div id="unitHead">
+        <div id="unitBadge">?</div>
+        <div>
+          <div id="unitName">No unit selected</div>
+          <div id="unitClass">Click a unit to inspect it</div>
+        </div>
+      </div>
+      <div class="hpbar" id="hpBar"><div style="width:100%"></div></div>
+      <div id="hpText">HP —</div>
+      <div class="stats">
+        <div class="stat"><b id="stAtk">–</b><span>ATTACK</span></div>
+        <div class="stat"><b id="stDef">–</b><span>DEFENSE</span></div>
+        <div class="stat"><b id="stMove">–</b><span>MOVE</span></div>
+        <div class="stat"><b id="stRange">–</b><span>RANGE</span></div>
+        <div class="stat"><b id="stHeal">–</b><span>HEAL</span></div>
+        <div class="stat"><b id="stState">–</b><span>STATE</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>TERRAIN</h2>
+      <div id="terrainInfo">Hover the map to scout the ground.</div>
+    </div>
+    <div id="message">Welcome, Warden.</div>
+    <div id="actions">
+      <button id="attackBtn" disabled>⚔ Attack</button>
+      <button id="healBtn" disabled>✚ Heal</button>
+      <button id="waitBtn" disabled>Wait</button>
+    </div>
+    <button id="endTurnBtn" disabled>End Turn (E)</button>
+    <div class="card">
+      <h2>YOUR SQUAD</h2>
+      <div id="roster"></div>
+    </div>
+    <div id="controlsHint">
+      <button id="muteBtn">🔊 Sound on</button>
+      <b>Mouse</b> click unit → blue tile to move → red foe to strike.<br>
+      <b>WASD / Arrows</b> cursor · <b>Enter</b> confirm · <b>Esc</b> cancel / undo · <b>E</b> end turn · <b>M</b> mute
+    </div>
+  </aside>
+</div>
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
